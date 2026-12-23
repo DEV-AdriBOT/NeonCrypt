@@ -1,0 +1,8 @@
+target/
+dist/
+fuzz/target/
+fuzz/corpus/
+fuzz/artifacts/
+*.secret.json
+!examples/challenge-demo/demo-challenge.secret.json
+/challenge-*.json

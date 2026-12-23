@@ -1,0 +1,43 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/nc-core",
+    "crates/nc-research",
+    "crates/nc-cli",
+    "crates/ns-core",
+    "crates/ns-protocol",
+    "crates/ns-keystore",
+    "crates/ns-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.89"
+license = "MIT"
+authors = ["NeonDev"]
+
+[workspace.dependencies]
+getrandom = "0.4"
+zeroize = { version = "1", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.23"
+clap = { version = "4", features = ["derive"] }
+rpassword = "7"
+proptest = "1"
+aes = "0.9"
+chacha20 = "0.10"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+# Reproducibility: see docs/REPRODUCIBLE-BUILDS.md
+debug = false
+
+# Speed up debug/test builds of the heavy crypto dependencies (Argon2, ML-KEM, ML-DSA).
+[profile.dev.package."*"]
+opt-level = 3

@@ -1,0 +1,47 @@
+[package]
+name = "neoncrypt-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+nc-core = { path = "../crates/nc-core" }
+nc-research = { path = "../crates/nc-research" }
+ns-protocol = { path = "../crates/ns-protocol" }
+
+# Not part of the main workspace.
+[workspace]
+
+[[bin]]
+name = "nc_challenge_json"
+path = "fuzz_targets/nc_challenge_json.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "nc_block_roundtrip"
+path = "fuzz_targets/nc_block_roundtrip.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "ns_packet_decode"
+path = "fuzz_targets/ns_packet_decode.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "ns_armor_decode"
+path = "fuzz_targets/ns_armor_decode.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "ns_state_decode"
+path = "fuzz_targets/ns_state_decode.rs"
+test = false
+doc = false

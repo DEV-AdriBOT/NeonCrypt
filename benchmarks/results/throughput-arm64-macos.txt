@@ -1,0 +1,8 @@
+algorithm                   MiB/s  mode
+NC-512 (64 rounds)          442.7  CTR keystream XOR
+NC-512 (32 rounds)          843.0  CTR keystream XOR
+NC-512 (16 rounds)         1553.4  CTR keystream XOR
+AES-256                    7386.9  ECB-style block loop (16 B blocks, hardware if available)
+ChaCha20                   1764.5  stream keystream XOR
+
+Measurement on this machine only; speed is unrelated to security. AES-256 here is 16-byte blocks (ECB-style loop) to time the raw block function.

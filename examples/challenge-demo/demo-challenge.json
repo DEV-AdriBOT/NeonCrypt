@@ -1,0 +1,101 @@
+{
+  "format": "neoncrypt.nc.challenge",
+  "format_version": 1,
+  "challenge_id": "bf0303dda2ace7e7722662b29489ca37",
+  "created_unix": 1798037725,
+  "title": "Demo (brute-force preset)",
+  "cipher": {
+    "name": "NeonCipher-512",
+    "spec_version": "NC-512/v0.1",
+    "status": "experimental; unanalyzed; do not use for real secrets"
+  },
+  "spec": {
+    "block_bits": 512,
+    "key_bits": 512,
+    "word_bits": 64,
+    "state_words": 8,
+    "architecture": "ARX (modular addition mod 2^64, rotation, XOR)",
+    "full_rounds": 64,
+    "byte_order": "little-endian words; block word i = bytes 8i..8i+8",
+    "round": "state += subkey[0]; for r in 0..rounds { MIX layer with ROT[r%8]; permute words; state += subkey[r+1] } (additions per word mod 2^64)",
+    "mix": "for pair j in 0..4 on words (2j, 2j+1): a = a + b; b = rotl(b, ROT[r%8][j]) ^ a",
+    "word_permutation": [
+      1,
+      2,
+      4,
+      7,
+      5,
+      6,
+      3,
+      0
+    ],
+    "rotations": [
+      [
+        13,
+        44,
+        29,
+        57
+      ],
+      [
+        37,
+        19,
+        53,
+        23
+      ],
+      [
+        11,
+        41,
+        31,
+        59
+      ],
+      [
+        47,
+        17,
+        5,
+        35
+      ],
+      [
+        21,
+        61,
+        9,
+        43
+      ],
+      [
+        27,
+        51,
+        15,
+        39
+      ],
+      [
+        3,
+        33,
+        55,
+        25
+      ],
+      [
+        49,
+        7,
+        45,
+        63
+      ]
+    ],
+    "key_schedule": "t = key words; for i in 0..=rounds: t[j] ^= C(8i+j); 2 layers of (MIX with KS rotations [[24,53,17,41],[37,11,59,29]] then word permutation); subkey[i] = t",
+    "round_constant": "C(n): z = (n+1)*0x9E3779B97F4A7C15; z=(z^(z>>30))*0xBF58476D1CE4E5B9; z=(z^(z>>27))*0x94D049BB133111EB; z^(z>>31)  (all mod 2^64)",
+    "ctr_mode": "keystream block n = Encrypt(words: nonce[0..4] as LE u64, n, 0, 0, 0); ciphertext = plaintext XOR keystream; no authentication"
+  },
+  "params": {
+    "mode": "CTR",
+    "rounds": 8,
+    "nonce_hex": "96b788dda555d1c0664c40816e9b9a77a6ac08bb4380fe321f137cf1c7848055",
+    "plaintext_length": 56,
+    "plaintext_encoding": "utf-8",
+    "revealed_key_prefix_hex": "61b66b98f46c5d5aa4adc0752539deec94629eaf99e4602d9a6047fde38d138f029de232b165540bea42668db7226e17000804b35abd9f161b0f075271",
+    "known_plaintext_prefix": {
+      "offset": 0,
+      "hex": "54686520717569636b2062726f776e20"
+    }
+  },
+  "ciphertext_hex": "a62c88cc9ad439b229d9b931f86aad9b9a3f8a3e115797e2afe7f606cb4310065adf919da01e9cdc4f641ece90b77aacda386035c983bac4",
+  "ciphertext_base64": "piyIzJrUObIp2bkx+Gqtm5o/ij4RV5fir+f2BstDEAZa35GdoB6c3E9kHs6Qt3qs2jhgNcmDusQ=",
+  "notice": "NeonCipher-512 is experimental research software. Failing to break this challenge does not show the cipher is secure; breaking it does not break any production system."
+}

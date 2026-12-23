@@ -1,0 +1,25 @@
+[package]
+name = "ns-cli"
+description = "`ns`: NeonSecure command-line messenger (PQXDH + Double Ratchet, X25519/ML-KEM-1024, Ed25519/ML-DSA-87)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "ns"
+path = "src/main.rs"
+
+[dependencies]
+ns-core = { path = "../ns-core" }
+ns-protocol = { path = "../ns-protocol" }
+ns-keystore = { path = "../ns-keystore" }
+clap = { workspace = true }
+rpassword = { workspace = true }
+serde_json = { workspace = true }
+base64 = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

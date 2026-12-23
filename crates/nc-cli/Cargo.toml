@@ -1,0 +1,23 @@
+[package]
+name = "nc-cli"
+description = "`nc`: command-line tool for NeonCipher-512 research and challenges. EXPERIMENTAL."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "nc"
+path = "src/main.rs"
+
+[dependencies]
+nc-core = { path = "../nc-core" }
+nc-research = { path = "../nc-research" }
+clap = { workspace = true }
+rpassword = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]

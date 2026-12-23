@@ -1,0 +1,21 @@
+[package]
+name = "ns-core"
+description = "NeonSecure primitives: thin, audited-library wrappers (X25519, ML-KEM-1024, Ed25519, ML-DSA-87, XChaCha20-Poly1305, HKDF-SHA-512)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+x25519-dalek = { version = "3", features = ["static_secrets", "zeroize"] }
+ed25519-dalek = { version = "3", features = ["zeroize", "rand_core"] }
+ml-kem = { version = "0.3", features = ["zeroize", "getrandom"] }
+ml-dsa = { version = "0.1", features = ["zeroize", "getrandom"] }
+chacha20poly1305 = "0.11"
+hkdf = "0.13"
+hmac = "0.13"
+sha2 = "0.11"
+zeroize = { workspace = true }
+getrandom = { workspace = true }
+subtle = "2"

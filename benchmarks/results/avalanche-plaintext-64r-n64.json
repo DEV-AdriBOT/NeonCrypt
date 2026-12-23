@@ -1,0 +1,530 @@
+{
+  "target": "plaintext",
+  "trials_per_input_bit": 64,
+  "seed": 1,
+  "rounds_cipher": 64,
+  "per_cell_noise_sigma": 0.0625,
+  "per_round": [
+    {
+      "round": 0,
+      "mean_flip_fraction": 0.0038553476333618164,
+      "min_input_bit_mean": 0.001953125,
+      "max_input_bit_mean": 0.005157470703125,
+      "sac_max_abs_deviation": 0.5,
+      "sac_rms_deviation": 0.49875522617061435
+    },
+    {
+      "round": 1,
+      "mean_flip_fraction": 0.010981738567352295,
+      "min_input_bit_mean": 0.00390625,
+      "max_input_bit_mean": 0.015472412109375,
+      "sac_max_abs_deviation": 0.5,
+      "sac_rms_deviation": 0.49596011340554735
+    },
+    {
+      "round": 2,
+      "mean_flip_fraction": 0.02980273962020874,
+      "min_input_bit_mean": 0.0078125,
+      "max_input_bit_mean": 0.048797607421875,
+      "sac_max_abs_deviation": 0.5,
+      "sac_rms_deviation": 0.48811958402328864
+    },
+    {
+      "round": 3,
+      "mean_flip_fraction": 0.07656008005142212,
+      "min_input_bit_mean": 0.019775390625,
+      "max_input_bit_mean": 0.110687255859375,
+      "sac_max_abs_deviation": 0.5,
+      "sac_rms_deviation": 0.4671733935803623
+    },
+    {
+      "round": 4,
+      "mean_flip_fraction": 0.14228063821792603,
+      "min_input_bit_mean": 0.025360107421875,
+      "max_input_bit_mean": 0.21881103515625,
+      "sac_max_abs_deviation": 0.5,
+      "sac_rms_deviation": 0.4263368763111954
+    },
+    {
+      "round": 5,
+      "mean_flip_fraction": 0.26123034954071045,
+      "min_input_bit_mean": 0.0638427734375,
+      "max_input_bit_mean": 0.363800048828125,
+      "sac_max_abs_deviation": 0.5,
+      "sac_rms_deviation": 0.35046080850710093
+    },
+    {
+      "round": 6,
+      "mean_flip_fraction": 0.40021002292633057,
+      "min_input_bit_mean": 0.165771484375,
+      "max_input_bit_mean": 0.475372314453125,
+      "sac_max_abs_deviation": 0.5,
+      "sac_rms_deviation": 0.23080416695380138
+    },
+    {
+      "round": 7,
+      "mean_flip_fraction": 0.47557735443115234,
+      "min_input_bit_mean": 0.312652587890625,
+      "max_input_bit_mean": 0.503082275390625,
+      "sac_max_abs_deviation": 0.5,
+      "sac_rms_deviation": 0.11678748204662794
+    },
+    {
+      "round": 8,
+      "mean_flip_fraction": 0.49785566329956055,
+      "min_input_bit_mean": 0.432708740234375,
+      "max_input_bit_mean": 0.508575439453125,
+      "sac_max_abs_deviation": 0.5,
+      "sac_rms_deviation": 0.06644201717917803
+    },
+    {
+      "round": 9,
+      "mean_flip_fraction": 0.4998423457145691,
+      "min_input_bit_mean": 0.49090576171875,
+      "max_input_bit_mean": 0.508026123046875,
+      "sac_max_abs_deviation": 0.4375,
+      "sac_rms_deviation": 0.06250379223047574
+    },
+    {
+      "round": 10,
+      "mean_flip_fraction": 0.5000567436218262,
+      "min_input_bit_mean": 0.490203857421875,
+      "max_input_bit_mean": 0.50750732421875,
+      "sac_max_abs_deviation": 0.296875,
+      "sac_rms_deviation": 0.062463988419884445
+    },
+    {
+      "round": 11,
+      "mean_flip_fraction": 0.5001614093780518,
+      "min_input_bit_mean": 0.49273681640625,
+      "max_input_bit_mean": 0.50762939453125,
+      "sac_max_abs_deviation": 0.265625,
+      "sac_rms_deviation": 0.06268628492157094
+    },
+    {
+      "round": 12,
+      "mean_flip_fraction": 0.4999691843986511,
+      "min_input_bit_mean": 0.492889404296875,
+      "max_input_bit_mean": 0.50982666015625,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.06248146765847399
+    },
+    {
+      "round": 13,
+      "mean_flip_fraction": 0.499819815158844,
+      "min_input_bit_mean": 0.491729736328125,
+      "max_input_bit_mean": 0.508087158203125,
+      "sac_max_abs_deviation": 0.296875,
+      "sac_rms_deviation": 0.06255432837287776
+    },
+    {
+      "round": 14,
+      "mean_flip_fraction": 0.5001878142356873,
+      "min_input_bit_mean": 0.491363525390625,
+      "max_input_bit_mean": 0.509063720703125,
+      "sac_max_abs_deviation": 0.296875,
+      "sac_rms_deviation": 0.06257860634769853
+    },
+    {
+      "round": 15,
+      "mean_flip_fraction": 0.5000362396240234,
+      "min_input_bit_mean": 0.49163818359375,
+      "max_input_bit_mean": 0.507781982421875,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.062479134891506596
+    },
+    {
+      "round": 16,
+      "mean_flip_fraction": 0.5000967979431152,
+      "min_input_bit_mean": 0.492645263671875,
+      "max_input_bit_mean": 0.508056640625,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.062455220870410104
+    },
+    {
+      "round": 17,
+      "mean_flip_fraction": 0.4997634291648865,
+      "min_input_bit_mean": 0.492095947265625,
+      "max_input_bit_mean": 0.5072021484375,
+      "sac_max_abs_deviation": 0.296875,
+      "sac_rms_deviation": 0.06273086199538301
+    },
+    {
+      "round": 18,
+      "mean_flip_fraction": 0.5001565217971802,
+      "min_input_bit_mean": 0.490814208984375,
+      "max_input_bit_mean": 0.5086669921875,
+      "sac_max_abs_deviation": 0.3125,
+      "sac_rms_deviation": 0.062412259981048
+    },
+    {
+      "round": 19,
+      "mean_flip_fraction": 0.49996912479400635,
+      "min_input_bit_mean": 0.4893798828125,
+      "max_input_bit_mean": 0.5069580078125,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.062419959314620896
+    },
+    {
+      "round": 20,
+      "mean_flip_fraction": 0.4999244809150696,
+      "min_input_bit_mean": 0.490570068359375,
+      "max_input_bit_mean": 0.507720947265625,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.062387297761081435
+    },
+    {
+      "round": 21,
+      "mean_flip_fraction": 0.49994826316833496,
+      "min_input_bit_mean": 0.492279052734375,
+      "max_input_bit_mean": 0.507720947265625,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.0624880183179145
+    },
+    {
+      "round": 22,
+      "mean_flip_fraction": 0.5001700520515442,
+      "min_input_bit_mean": 0.49017333984375,
+      "max_input_bit_mean": 0.512725830078125,
+      "sac_max_abs_deviation": 0.265625,
+      "sac_rms_deviation": 0.06261062517481646
+    },
+    {
+      "round": 23,
+      "mean_flip_fraction": 0.49994224309921265,
+      "min_input_bit_mean": 0.491790771484375,
+      "max_input_bit_mean": 0.5076904296875,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.062503255818918
+    },
+    {
+      "round": 24,
+      "mean_flip_fraction": 0.500106930732727,
+      "min_input_bit_mean": 0.48907470703125,
+      "max_input_bit_mean": 0.508880615234375,
+      "sac_max_abs_deviation": 0.296875,
+      "sac_rms_deviation": 0.06250479798973878
+    },
+    {
+      "round": 25,
+      "mean_flip_fraction": 0.4999062418937683,
+      "min_input_bit_mean": 0.49017333984375,
+      "max_input_bit_mean": 0.507904052734375,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.06249131947079189
+    },
+    {
+      "round": 26,
+      "mean_flip_fraction": 0.5002010464668274,
+      "min_input_bit_mean": 0.491668701171875,
+      "max_input_bit_mean": 0.507049560546875,
+      "sac_max_abs_deviation": 0.265625,
+      "sac_rms_deviation": 0.06252371070046148
+    },
+    {
+      "round": 27,
+      "mean_flip_fraction": 0.5001174807548523,
+      "min_input_bit_mean": 0.49163818359375,
+      "max_input_bit_mean": 0.50738525390625,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.06236491655451115
+    },
+    {
+      "round": 28,
+      "mean_flip_fraction": 0.49986791610717773,
+      "min_input_bit_mean": 0.492706298828125,
+      "max_input_bit_mean": 0.50946044921875,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.06233744044391884
+    },
+    {
+      "round": 29,
+      "mean_flip_fraction": 0.49993348121643066,
+      "min_input_bit_mean": 0.491241455078125,
+      "max_input_bit_mean": 0.50927734375,
+      "sac_max_abs_deviation": 0.265625,
+      "sac_rms_deviation": 0.062291826816233895
+    },
+    {
+      "round": 30,
+      "mean_flip_fraction": 0.49996376037597656,
+      "min_input_bit_mean": 0.492889404296875,
+      "max_input_bit_mean": 0.5098876953125,
+      "sac_max_abs_deviation": 0.296875,
+      "sac_rms_deviation": 0.06260353691579855
+    },
+    {
+      "round": 31,
+      "mean_flip_fraction": 0.4997828006744385,
+      "min_input_bit_mean": 0.4901123046875,
+      "max_input_bit_mean": 0.50750732421875,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.06250707765082195
+    },
+    {
+      "round": 32,
+      "mean_flip_fraction": 0.49986666440963745,
+      "min_input_bit_mean": 0.492645263671875,
+      "max_input_bit_mean": 0.509613037109375,
+      "sac_max_abs_deviation": 0.296875,
+      "sac_rms_deviation": 0.06262258339833436
+    },
+    {
+      "round": 33,
+      "mean_flip_fraction": 0.4999902844429016,
+      "min_input_bit_mean": 0.4913330078125,
+      "max_input_bit_mean": 0.50994873046875,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.062446116525434185
+    },
+    {
+      "round": 34,
+      "mean_flip_fraction": 0.5000122785568237,
+      "min_input_bit_mean": 0.491455078125,
+      "max_input_bit_mean": 0.508056640625,
+      "sac_max_abs_deviation": 0.296875,
+      "sac_rms_deviation": 0.0624842474874849
+    },
+    {
+      "round": 35,
+      "mean_flip_fraction": 0.49991005659103394,
+      "min_input_bit_mean": 0.491241455078125,
+      "max_input_bit_mean": 0.50775146484375,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.06260547827115233
+    },
+    {
+      "round": 36,
+      "mean_flip_fraction": 0.49987083673477173,
+      "min_input_bit_mean": 0.489776611328125,
+      "max_input_bit_mean": 0.507110595703125,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.06254284850222096
+    },
+    {
+      "round": 37,
+      "mean_flip_fraction": 0.4999893307685852,
+      "min_input_bit_mean": 0.490264892578125,
+      "max_input_bit_mean": 0.509246826171875,
+      "sac_max_abs_deviation": 0.296875,
+      "sac_rms_deviation": 0.06238086342677951
+    },
+    {
+      "round": 38,
+      "mean_flip_fraction": 0.5000295639038086,
+      "min_input_bit_mean": 0.49176025390625,
+      "max_input_bit_mean": 0.5089111328125,
+      "sac_max_abs_deviation": 0.296875,
+      "sac_rms_deviation": 0.0624770629040397
+    },
+    {
+      "round": 39,
+      "mean_flip_fraction": 0.4999281167984009,
+      "min_input_bit_mean": 0.49176025390625,
+      "max_input_bit_mean": 0.509368896484375,
+      "sac_max_abs_deviation": 0.3125,
+      "sac_rms_deviation": 0.06253797152518932
+    },
+    {
+      "round": 40,
+      "mean_flip_fraction": 0.5000888705253601,
+      "min_input_bit_mean": 0.4927978515625,
+      "max_input_bit_mean": 0.507659912109375,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.062388253150888806
+    },
+    {
+      "round": 41,
+      "mean_flip_fraction": 0.49990779161453247,
+      "min_input_bit_mean": 0.492340087890625,
+      "max_input_bit_mean": 0.507080078125,
+      "sac_max_abs_deviation": 0.3125,
+      "sac_rms_deviation": 0.0626156824136901
+    },
+    {
+      "round": 42,
+      "mean_flip_fraction": 0.49995505809783936,
+      "min_input_bit_mean": 0.486724853515625,
+      "max_input_bit_mean": 0.50732421875,
+      "sac_max_abs_deviation": 0.296875,
+      "sac_rms_deviation": 0.06253316118750266
+    },
+    {
+      "round": 43,
+      "mean_flip_fraction": 0.5003035068511963,
+      "min_input_bit_mean": 0.491790771484375,
+      "max_input_bit_mean": 0.50933837890625,
+      "sac_max_abs_deviation": 0.296875,
+      "sac_rms_deviation": 0.0625216029502314
+    },
+    {
+      "round": 44,
+      "mean_flip_fraction": 0.49981772899627686,
+      "min_input_bit_mean": 0.492156982421875,
+      "max_input_bit_mean": 0.507598876953125,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.062364147477745206
+    },
+    {
+      "round": 45,
+      "mean_flip_fraction": 0.5002166032791138,
+      "min_input_bit_mean": 0.49139404296875,
+      "max_input_bit_mean": 0.508636474609375,
+      "sac_max_abs_deviation": 0.265625,
+      "sac_rms_deviation": 0.06256981764764538
+    },
+    {
+      "round": 46,
+      "mean_flip_fraction": 0.5000815987586975,
+      "min_input_bit_mean": 0.49261474609375,
+      "max_input_bit_mean": 0.507232666015625,
+      "sac_max_abs_deviation": 0.296875,
+      "sac_rms_deviation": 0.06248956086477936
+    },
+    {
+      "round": 47,
+      "mean_flip_fraction": 0.5000229477882385,
+      "min_input_bit_mean": 0.4923095703125,
+      "max_input_bit_mean": 0.507843017578125,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.0625843655883238
+    },
+    {
+      "round": 48,
+      "mean_flip_fraction": 0.5000271201133728,
+      "min_input_bit_mean": 0.49066162109375,
+      "max_input_bit_mean": 0.50848388671875,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.06245088882919008
+    },
+    {
+      "round": 49,
+      "mean_flip_fraction": 0.4999206066131592,
+      "min_input_bit_mean": 0.492218017578125,
+      "max_input_bit_mean": 0.507781982421875,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.06246170718617628
+    },
+    {
+      "round": 50,
+      "mean_flip_fraction": 0.5000979900360107,
+      "min_input_bit_mean": 0.492156982421875,
+      "max_input_bit_mean": 0.508148193359375,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.06257767618806558
+    },
+    {
+      "round": 51,
+      "mean_flip_fraction": 0.5001124739646912,
+      "min_input_bit_mean": 0.49334716796875,
+      "max_input_bit_mean": 0.51019287109375,
+      "sac_max_abs_deviation": 0.296875,
+      "sac_rms_deviation": 0.062400298764147086
+    },
+    {
+      "round": 52,
+      "mean_flip_fraction": 0.49985402822494507,
+      "min_input_bit_mean": 0.4915771484375,
+      "max_input_bit_mean": 0.5108642578125,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.06265108652076529
+    },
+    {
+      "round": 53,
+      "mean_flip_fraction": 0.5000761151313782,
+      "min_input_bit_mean": 0.491180419921875,
+      "max_input_bit_mean": 0.507904052734375,
+      "sac_max_abs_deviation": 0.296875,
+      "sac_rms_deviation": 0.06253952773169529
+    },
+    {
+      "round": 54,
+      "mean_flip_fraction": 0.49995219707489014,
+      "min_input_bit_mean": 0.49249267578125,
+      "max_input_bit_mean": 0.507568359375,
+      "sac_max_abs_deviation": 0.265625,
+      "sac_rms_deviation": 0.06248569324778864
+    },
+    {
+      "round": 55,
+      "mean_flip_fraction": 0.5000064969062805,
+      "min_input_bit_mean": 0.488922119140625,
+      "max_input_bit_mean": 0.50897216796875,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.062370471545809665
+    },
+    {
+      "round": 56,
+      "mean_flip_fraction": 0.5001189708709717,
+      "min_input_bit_mean": 0.492706298828125,
+      "max_input_bit_mean": 0.508941650390625,
+      "sac_max_abs_deviation": 0.296875,
+      "sac_rms_deviation": 0.06239788833496864
+    },
+    {
+      "round": 57,
+      "mean_flip_fraction": 0.4999791383743286,
+      "min_input_bit_mean": 0.49359130859375,
+      "max_input_bit_mean": 0.50872802734375,
+      "sac_max_abs_deviation": 0.3125,
+      "sac_rms_deviation": 0.06252765043880165
+    },
+    {
+      "round": 58,
+      "mean_flip_fraction": 0.4998937249183655,
+      "min_input_bit_mean": 0.490966796875,
+      "max_input_bit_mean": 0.5087890625,
+      "sac_max_abs_deviation": 0.265625,
+      "sac_rms_deviation": 0.06261592039133887
+    },
+    {
+      "round": 59,
+      "mean_flip_fraction": 0.49981802701950073,
+      "min_input_bit_mean": 0.49249267578125,
+      "max_input_bit_mean": 0.508697509765625,
+      "sac_max_abs_deviation": 0.296875,
+      "sac_rms_deviation": 0.06263317136172808
+    },
+    {
+      "round": 60,
+      "mean_flip_fraction": 0.4999980926513672,
+      "min_input_bit_mean": 0.49169921875,
+      "max_input_bit_mean": 0.50872802734375,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.06250873147055097
+    },
+    {
+      "round": 61,
+      "mean_flip_fraction": 0.5000749230384827,
+      "min_input_bit_mean": 0.493316650390625,
+      "max_input_bit_mean": 0.508819580078125,
+      "sac_max_abs_deviation": 0.3125,
+      "sac_rms_deviation": 0.06253142609874096
+    },
+    {
+      "round": 62,
+      "mean_flip_fraction": 0.5000583529472351,
+      "min_input_bit_mean": 0.490692138671875,
+      "max_input_bit_mean": 0.510040283203125,
+      "sac_max_abs_deviation": 0.28125,
+      "sac_rms_deviation": 0.06251177825810482
+    },
+    {
+      "round": 63,
+      "mean_flip_fraction": 0.5002867579460144,
+      "min_input_bit_mean": 0.49285888671875,
+      "max_input_bit_mean": 0.50799560546875,
+      "sac_max_abs_deviation": 0.296875,
+      "sac_rms_deviation": 0.062401239030160434
+    },
+    {
+      "round": 64,
+      "mean_flip_fraction": 0.5000818967819214,
+      "min_input_bit_mean": 0.4932861328125,
+      "max_input_bit_mean": 0.5074462890625,
+      "sac_max_abs_deviation": 0.265625,
+      "sac_rms_deviation": 0.06242298805571728
+    }
+  ],
+  "note": "Statistical measurement only. Good avalanche is necessary, not sufficient, for security."
+}

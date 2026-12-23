@@ -1,0 +1,20 @@
+[package]
+name = "ns-keystore"
+description = "NeonSecure key storage: OS credential store (Keychain / Credential Manager / Secret Service) or Argon2id-protected software keystore."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+ns-core = { path = "../ns-core" }
+ns-protocol = { path = "../ns-protocol" }
+argon2 = "0.6"
+keyring = "4"
+serde = { workspace = true }
+serde_json = { workspace = true }
+base64 = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]

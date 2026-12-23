@@ -1,0 +1,17 @@
+[package]
+name = "ns-protocol"
+description = "NeonSecure protocol: identities, prekey bundles, PQXDH (X25519 + ML-KEM-1024) and the Signal Double Ratchet."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+ns-core = { path = "../ns-core" }
+base64 = { workspace = true }
+zeroize = { workspace = true }
+subtle = "2"
+
+[dev-dependencies]
+proptest = { workspace = true }
