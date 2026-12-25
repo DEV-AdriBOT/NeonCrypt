@@ -1,9 +1,9 @@
 //! Sessions: PQXDH key agreement + Double Ratchet, bound to a peer identity.
 //!
-//! PQXDH: Signal, "The PQXDH Key Agreement Protocol" (2023-2024), without
-//! one-time prekeys.
-//!   SK = HKDF-SHA-512(salt = 0^64, ikm = 0xFF^32 || DH1 || DH2 || DH3 || SS, info = PQXDH_INFO)
+//! PQXDH: Signal, "The PQXDH Key Agreement Protocol" (2023-2024).
+//!   SK = HKDF-SHA-512(salt = 0^64, ikm = 0xFF^32 || DH1 || DH2 || DH3 [|| DH4] || SS, info = PQXDH_INFO)
 //!   DH1 = DH(IK_A, SPK_B)   DH2 = DH(EK_A, IK_B)   DH3 = DH(EK_A, SPK_B)
+//!   DH4 = DH(EK_A, OPK_B)   only when the initiator was given a one-time prekey.
 //!   SS  = ML-KEM-1024 shared secret encapsulated to PQSPK_B.
 //! Deviation (strictly adds context): the ratchet AD is
 //!   fp(IK_A) || fp(IK_B) || SHA-512(handshake)[..32]
@@ -12,7 +12,7 @@
 
 use crate::identity::{Identity, IdentityCard};
 use crate::packet::{Handshake, InitialMessage, Packet, RatchetMessage, MAX_CIPHERTEXT};
-use crate::prekeys::{PrekeyBundle, PrekeyStore};
+use crate::prekeys::{OneTimePublic, PrekeyBundle, PrekeyStore};
 use crate::ratchet::Ratchet;
 use crate::wire::{Reader, Writer};
 use crate::Error;
@@ -65,11 +65,12 @@ fn derive_sk(
     dh1: &[u8; 32],
     dh2: &[u8; 32],
     dh3: &[u8; 32],
+    dh4: Option<&[u8; 32]>,
     ss: &[u8; 32],
 ) -> Result<[u8; 32], Error> {
-    let mut ikm = Vec::with_capacity(32 * 5);
+    let mut ikm = Vec::with_capacity(32 * 6);
     ikm.extend_from_slice(&[0xFF; 32]);
-    for p in [dh1, dh2, dh3, ss] {
+    for p in [dh1, dh2, dh3].into_iter().chain(dh4).chain([ss]) {
         ikm.extend_from_slice(p);
     }
     let mut sk = [0u8; 32];
@@ -100,16 +101,36 @@ impl Session {
     /// Start a session with the owner of `bundle` (the bundle's card must already
     /// be trusted/verified by the caller; this function checks signatures and expiry).
     pub fn initiate(me: &Identity, bundle: &PrekeyBundle, now: u64) -> Result<Self, Error> {
+        Self::initiate_with_one_time(me, bundle, None, now)
+    }
+
+    /// Like [`Session::initiate`], also mixing in a one-time prekey a server handed
+    /// out for `bundle`'s owner. The one-time key is not signed (as in PQXDH): a
+    /// server that substitutes its own can break the session but learns nothing.
+    pub fn initiate_with_one_time(
+        me: &Identity,
+        bundle: &PrekeyBundle,
+        one_time: Option<&OneTimePublic>,
+        now: u64,
+    ) -> Result<Self, Error> {
         bundle.check_valid_at(now)?;
         let ek = x25519::Secret::generate()?;
         let (kem_ct, mut ss) = kem::encapsulate(&bundle.pq_ek)?;
         let mut dh1 = me.dh_secret().diffie_hellman(&bundle.spk_pub)?;
         let mut dh2 = ek.diffie_hellman(&bundle.card.x25519_pk)?;
         let mut dh3 = ek.diffie_hellman(&bundle.spk_pub)?;
-        let sk = derive_sk(&dh1, &dh2, &dh3, &ss);
+        let mut dh4 = one_time.map(|k| ek.diffie_hellman(&k.public));
+        let sk = match &dh4 {
+            Some(Err(e)) => Err(e.clone().into()),
+            Some(Ok(d)) => derive_sk(&dh1, &dh2, &dh3, Some(d), &ss),
+            None => derive_sk(&dh1, &dh2, &dh3, None, &ss),
+        };
         dh1.zeroize();
         dh2.zeroize();
         dh3.zeroize();
+        if let Some(Ok(d)) = dh4.as_mut() {
+            d.zeroize();
+        }
         ss.zeroize();
         let mut sk = sk?;
         let hs = Handshake {
@@ -117,6 +138,7 @@ impl Session {
             kem_ct: kem_ct.to_vec(),
             spk_id: bundle.spk_id,
             pq_id: bundle.pq_id,
+            one_time_id: one_time.map(|k| k.id),
         };
         let fp_a = me.card.fingerprint();
         let fp_b = bundle.card.fingerprint();
@@ -136,6 +158,10 @@ impl Session {
 
     /// Process an initial message addressed to `me`. Returns the new session and the
     /// decrypted first plaintext. Nothing should be persisted unless this returns `Ok`.
+    ///
+    /// `prekeys` is only read. When the message used a one-time prekey, the caller
+    /// deletes it with `PrekeyStore::consume_one_time` after this returns `Ok`
+    /// (the first message authenticated), never before.
     pub fn respond(
         me: &Identity,
         prekeys: &PrekeyStore,
@@ -150,10 +176,20 @@ impl Session {
         let mut dh1 = pk.spk.diffie_hellman(&init.sender.x25519_pk)?;
         let mut dh2 = me.dh_secret().diffie_hellman(&hs.ephemeral)?;
         let mut dh3 = pk.spk.diffie_hellman(&hs.ephemeral)?;
-        let sk = derive_sk(&dh1, &dh2, &dh3, &ss);
+        let mut dh4 = match hs.one_time_id {
+            Some(id) => {
+                let otk = prekeys.find_one_time(id).ok_or(Error::UnknownPrekey)?;
+                Some(otk.secret.diffie_hellman(&hs.ephemeral)?)
+            }
+            None => None,
+        };
+        let sk = derive_sk(&dh1, &dh2, &dh3, dh4.as_ref(), &ss);
         dh1.zeroize();
         dh2.zeroize();
         dh3.zeroize();
+        if let Some(d) = dh4.as_mut() {
+            d.zeroize();
+        }
         ss.zeroize();
         let mut sk = sk?;
         let fp_a = init.sender.fingerprint();
@@ -235,7 +271,9 @@ impl Session {
 
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut w = Writer::new();
-        w.u8(1)
+        // Version 2 only for a pending handshake that names a one-time prekey.
+        let has_otk = matches!(&self.pending, Some((_, hs)) if hs.one_time_id.is_some());
+        w.u8(if has_otk { 2 } else { 1 })
             .u8(match self.role {
                 Role::Initiator => 0,
                 Role::Responder => 1,
@@ -258,7 +296,8 @@ impl Session {
 
     pub fn from_bytes(b: &[u8]) -> Result<Self, Error> {
         let mut r = Reader::new(b);
-        if r.u8()? != 1 {
+        let version = r.u8()?;
+        if version != 1 && version != 2 {
             return Err(Error::Unsupported("session record version"));
         }
         let role = match r.u8()? {
@@ -281,6 +320,7 @@ impl Session {
                     kem_ct: r.take(kem::CT_LEN)?.to_vec(),
                     spk_id: r.u32()?,
                     pq_id: r.u32()?,
+                    one_time_id: if version == 2 { Some(r.u32()?) } else { None },
                 };
                 Some((card, hs))
             }

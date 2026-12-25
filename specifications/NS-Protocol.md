@@ -68,12 +68,18 @@ card | spk_id (u32) | SPK pk (X25519, 32) | pq_id (u32) | PQSPK ek (ML-KEM-1024,
 Signatures cover `"NeonSecure-v1 prekey-bundle\0" || body` and are made with the identity's signing keys. Receivers check
 both signatures, `expires > now`, `created <= now + 24 h`, and `expires - created <= 366 days`. The ML-KEM-1024
 encapsulation key is checked by the FIPS 203 modulus test when it is used. The bundle is exchanged **out of band** (a
-file or pasted text); no server is involved.
+file or pasted text) or, with a server, by upload.
 
-NS uses a *signed prekey + post-quantum last-resort prekey* only. **One-time prekeys are not implemented** (they need a
-server that serves each one once); PQXDH allows omitting them.
+A bundle holds a *signed prekey + post-quantum last-resort prekey*. **One-time prekeys** are optional and are *not*
+part of the bundle: they are X25519 keys (`id (u32)`, public key (32)) that a server hands out once each, next to the
+bundle. They are not signed, as in PQXDH. A server that substitutes its own one-time key can make the handshake fail,
+but it learns nothing, because `SK` also depends on `DH1`, `DH2`, `DH3` and the KEM secret. The post-quantum prekey stays
+a last-resort key: PQXDH defines one-time prekeys for the X25519 part only.
 
-## 5. Key agreement (PQXDH as specified, no one-time prekeys)
+*Added after v1:* one-time prekey secrets live in the `PrekeyStore` (at most 256). A record without one-time prekeys is
+written exactly as before (record version 1); one with them uses record version 2. Version 1 records still load.
+
+## 5. Key agreement (PQXDH as specified)
 
 Alice (initiator) holds identity `IK_A`; Bob's verified bundle gives `IK_B`, `SPK_B`, `PQSPK_B`.
 
@@ -81,19 +87,33 @@ Alice (initiator) holds identity `IK_A`; Bob's verified bundle gives `IK_B`, `SP
 EK_A      = fresh X25519 key pair
 (CT, SS)  = ML-KEM-1024.Encaps(PQSPK_B)
 DH1 = DH(IK_A, SPK_B)    DH2 = DH(EK_A, IK_B)    DH3 = DH(EK_A, SPK_B)
-SK  = HKDF-SHA-512( salt = 0^64, ikm = 0xFF^32 || DH1 || DH2 || DH3 || SS,
+DH4 = DH(EK_A, OPK_B)    only if Alice was given a one-time prekey
+SK  = HKDF-SHA-512( salt = 0^64, ikm = 0xFF^32 || DH1 || DH2 || DH3 [|| DH4] || SS,
                     info = "NeonSecure-v1 PQXDH X25519 ML-KEM-1024 HKDF-SHA-512", L = 32 )
 ```
 
-All DH outputs equal to zero (low-order points) abort. Bob computes the same values from `SPK_B`, `IK_B` and the
-decapsulated `SS`. ML-KEM decapsulation uses implicit rejection: a corrupted ciphertext produces a random key and the
+All DH outputs equal to zero (low-order points) abort. Bob computes the same values from `SPK_B`, `IK_B`, the matching
+one-time secret (if the handshake names one) and the decapsulated `SS`. ML-KEM decapsulation uses implicit rejection: a corrupted ciphertext produces a random key and the
 first AEAD authentication fails.
 
 Associated data of the session:
 
 ```
-AD = fp(IK_A) || fp(IK_B) || SHA-512("NeonSecure-v1 handshake\0" || EK_A || CT || spk_id || pq_id)[0..32]
+AD = fp(IK_A) || fp(IK_B) || SHA-512("NeonSecure-v1 handshake\0" || EK_A || CT || spk_id || pq_id [|| opk_id])[0..32]
 ```
+
+**Handshake encoding.** Without a one-time prekey the handshake is `EK_A (32) | CT (1568) | spk_id | pq_id` and the
+initial message is packet type 3, unchanged. With one it is the same followed by `opk_id (u32)` and the packet type is
+**5**. A decoder that does not know type 5 rejects it, so a one-time prekey is never silently ignored.
+
+**Consuming a one-time prekey.** `Session::respond` only reads the prekey store. The caller deletes the one-time
+secret (`PrekeyStore::consume_one_time`) after `respond` returned `Ok`, that is, after the first message authenticated
+under the derived key. A forged or corrupted initial message therefore cannot use up keys. Once deleted, the key is
+gone: a replayed initial message that names it fails with `UnknownPrekey`. An application must route repeats of an
+accepted handshake to the session that owns it (section 8) before calling `respond` again. The relay side, delivering
+each public key only once, is outside NS. A relay that delivers one twice defeats the one-time property, not
+confidentiality: the second initiator's message cannot be decrypted once the secret is gone. Running out of one-time
+keys is handled by omitting them (the handshake then has the original form).
 
 *Deviation (adds context only):* PQXDH's AD is the two identity keys. NS also binds the full SHA-512 fingerprints (thus
 the post-quantum signing keys) and the handshake transcript, so every message authenticates exactly this handshake. The
@@ -138,6 +158,7 @@ packet   = "NSEC" | version (1) | type (1) | body
 type 1   identity card          type 2   prekey bundle
 type 3   initial message = len32(sender card) | EK_A (32) | CT (1568) | spk_id | pq_id | header (40) | len32(ciphertext)
 type 4   message         = header (40) | len32(ciphertext)
+type 5   initial message with one-time prekey = as type 3, with `opk_id (u32)` after `pq_id`
 ```
 
 Packets are exchanged as ASCII armor: Base64 in 64-column lines between `-----BEGIN NEONSECURE <TYPE>-----` and
@@ -165,7 +186,7 @@ NS can be used with no network and no server (files or pasted text). The guarant
 |---|---|---|
 | Confidentiality against network attacker | Yes, if the bundle came from the real owner. Hybrid: holds if **either** X25519 **or** ML-KEM-1024 holds | Same |
 | Harvest-now-decrypt-later (future quantum computer) | Protected (ML-KEM-1024 contributes to `SK`) | Protected: every root key derives from `SK`; ratchet DH steps are classical but chain from it |
-| Forward secrecy | **Limited:** protected only until Bob deletes the prekeys (`SPK_B`, `PQSPK_B`). Compromise of those prekeys plus `IK_B` exposes `SK` and everything sent before Bob's first reply. Rotating (`ns identity export --rotate-prekeys`) and purging (`--purge-retired`) limits the window | **Yes, per message:** message keys are deleted after use and the DH ratchet renews the root key; compromise of current state does not reveal past messages |
+| Forward secrecy | **Limited** (improved when a one-time prekey was used and deleted, see section 5: then compromising `SPK_B` and `IK_B` no longer exposes the first flight, unless the post-quantum last-resort prekey is also broken or kept): protected only until Bob deletes the prekeys (`SPK_B`, `PQSPK_B`). Compromise of those prekeys plus `IK_B` exposes `SK` and everything sent before Bob's first reply. Rotating (`ns identity export --rotate-prekeys`) and purging (`--purge-retired`) limits the window | **Yes, per message:** message keys are deleted after use and the DH ratchet renews the root key; compromise of current state does not reveal past messages |
 | Post-compromise security (healing) | No | Yes, after a DH-ratchet round trip — classical (X25519) only; **no post-quantum post-compromise security** |
 | Sender authentication | Implicit via `DH1`: only the holder of `IK_A` can derive `SK`. Meaningful only if the receiver verified Alice's fingerprint | Same (AD binds both fingerprints and the handshake) |
 | Message integrity | AEAD (Poly1305) | AEAD |
@@ -174,8 +195,8 @@ NS can be used with no network and no server (files or pasted text). The guarant
 | Out-of-order / lost messages | Tolerated up to `MAX_SKIP` | Tolerated up to `MAX_SKIP` |
 | Metadata | Sender card (name, public keys) and handshake are **in the clear** in the initial packet; ratchet public keys and counters are in clear headers; length is visible at 256-byte granularity | Ratchet header and sizes visible |
 
-Not provided: group messaging, multi-device, post-quantum ratchet (e.g. Signal's SPQR/triple ratchet), one-time prekeys,
-header encryption, anonymity, transport-level protection of metadata, protection against a compromised endpoint.
+Not provided: group messaging, multi-device, post-quantum ratchet (e.g. Signal's SPQR/triple ratchet), post-quantum
+one-time prekeys, header encryption, anonymity, transport-level protection of metadata, protection against a compromised endpoint.
 
 ## 10. Identity verification
 
