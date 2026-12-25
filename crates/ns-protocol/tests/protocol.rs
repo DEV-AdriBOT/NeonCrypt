@@ -387,3 +387,196 @@ proptest! {
         }
     }
 }
+
+// ---- one-time prekeys -------------------------------------------------------
+
+/// Alice initiates to Bob using one of Bob's one-time prekeys.
+fn otk_handshake(bob: &mut Party, alice: &Party) -> (Session, Packet, OneTimePublic) {
+    let pubs = bob.keys.generate_one_time(3).unwrap();
+    let otk = pubs[1].clone();
+    let mut sa = Session::initiate_with_one_time(&alice.id, &bundle(bob), Some(&otk), NOW).unwrap();
+    let pkt = sa.encrypt(b"hello with otk").unwrap();
+    (sa, pkt, otk)
+}
+
+#[test]
+fn one_time_prekey_session_works_and_uses_the_new_packet_type() {
+    let alice = party("alice");
+    let mut bob = party("bob");
+    let (mut sa, pkt, otk) = otk_handshake(&mut bob, &alice);
+    let bytes = pkt.encode();
+    assert_eq!(
+        bytes[5], 5,
+        "initial message with a one-time prekey is type 5"
+    );
+    assert_eq!(Packet::decode(&bytes).unwrap(), pkt);
+
+    let init = initial(pkt);
+    assert_eq!(init.handshake.one_time_id, Some(otk.id));
+    let (mut sb, pt) = Session::respond(&bob.id, &bob.keys, &init, NOW).unwrap();
+    assert_eq!(pt, b"hello with otk");
+    sa.decrypt(&sb.encrypt(b"reply").unwrap()).unwrap();
+    assert_eq!(
+        sb.decrypt(&sa.encrypt(b"again").unwrap()).unwrap(),
+        b"again"
+    );
+}
+
+#[test]
+fn without_a_one_time_prekey_the_packet_format_is_unchanged() {
+    let (_a, _b, mut sa, _sb) = handshake();
+    let pkt = sa.encrypt(b"x").unwrap();
+    assert_eq!(pkt.encode()[5], 3);
+    assert_eq!(initial(pkt).handshake.one_time_id, None);
+}
+
+#[test]
+fn the_one_time_prekey_changes_the_session_key() {
+    // Same bundle, same peers: with and without DH4 the responder only succeeds
+    // with the matching variant.
+    let alice = party("alice");
+    let mut bob = party("bob");
+    let (_sa, pkt, _otk) = otk_handshake(&mut bob, &alice);
+    let mut init = initial(pkt);
+    init.handshake.one_time_id = None; // pretend no DH4 was used
+    assert!(Session::respond(&bob.id, &bob.keys, &init, NOW).is_err());
+}
+
+#[test]
+fn wrong_or_unknown_one_time_id_fails() {
+    let alice = party("alice");
+    let mut bob = party("bob");
+    let (_sa, pkt, otk) = otk_handshake(&mut bob, &alice);
+    let other = bob
+        .keys
+        .one_time
+        .iter()
+        .map(|k| k.id)
+        .find(|id| *id != otk.id)
+        .unwrap();
+    let mut swapped = initial(pkt.clone());
+    swapped.handshake.one_time_id = Some(other);
+    assert!(Session::respond(&bob.id, &bob.keys, &swapped, NOW).is_err());
+    let mut unknown = initial(pkt);
+    unknown.handshake.one_time_id = Some(otk.id ^ 0x5a5a_5a5a);
+    assert_eq!(
+        Session::respond(&bob.id, &bob.keys, &unknown, NOW).err(),
+        Some(Error::UnknownPrekey)
+    );
+}
+
+#[test]
+fn forged_messages_do_not_use_up_one_time_prekeys() {
+    // `respond` only reads the store, so a forged initial message cannot burn keys.
+    let alice = party("alice");
+    let mut bob = party("bob");
+    let (_sa, pkt, otk) = otk_handshake(&mut bob, &alice);
+    let mut forged = initial(pkt.clone());
+    let n = forged.message.ciphertext.len();
+    forged.message.ciphertext[n / 2] ^= 1;
+    for _ in 0..5 {
+        assert!(Session::respond(&bob.id, &bob.keys, &forged, NOW).is_err());
+    }
+    assert_eq!(bob.keys.one_time_count(), 3);
+    assert!(bob.keys.find_one_time(otk.id).is_some());
+
+    // The genuine message still works, and only now does the caller consume the key.
+    assert!(Session::respond(&bob.id, &bob.keys, &initial(pkt), NOW).is_ok());
+    assert!(bob.keys.consume_one_time(otk.id));
+    assert_eq!(bob.keys.one_time_count(), 2);
+    assert!(!bob.keys.consume_one_time(otk.id));
+}
+
+#[test]
+fn a_consumed_one_time_prekey_cannot_start_another_session() {
+    let alice = party("alice");
+    let mallory = party("mallory");
+    let mut bob = party("bob");
+    let (_sa, pkt, otk) = otk_handshake(&mut bob, &alice);
+    Session::respond(&bob.id, &bob.keys, &initial(pkt), NOW).unwrap();
+    bob.keys.consume_one_time(otk.id);
+
+    // A second initiator given the same public key (a relay bug or attack) gets nowhere.
+    let mut sm =
+        Session::initiate_with_one_time(&mallory.id, &bundle(&bob), Some(&otk), NOW).unwrap();
+    let m = initial(sm.encrypt(b"hi").unwrap());
+    assert_eq!(
+        Session::respond(&bob.id, &bob.keys, &m, NOW).err(),
+        Some(Error::UnknownPrekey)
+    );
+}
+
+#[test]
+fn degenerate_one_time_public_keys_are_refused() {
+    let alice = party("alice");
+    let bob = party("bob");
+    let bad = OneTimePublic {
+        id: 1,
+        public: [0; 32],
+    };
+    assert!(Session::initiate_with_one_time(&alice.id, &bundle(&bob), Some(&bad), NOW).is_err());
+}
+
+#[test]
+fn one_time_prekey_store_roundtrip_and_limits() {
+    let mut bob = party("bob");
+    let before = bob.keys.to_bytes();
+    assert_eq!(before[0], 1, "no one-time keys: the old record version");
+    let pubs = bob.keys.generate_one_time(5).unwrap();
+    let ids: Vec<_> = pubs.iter().map(|p| p.id).collect();
+    let mut unique = ids.clone();
+    unique.sort();
+    unique.dedup();
+    assert_eq!(unique.len(), 5);
+    let bytes = bob.keys.to_bytes();
+    assert_eq!(bytes[0], 2);
+    let back = PrekeyStore::from_bytes(&bytes).unwrap();
+    assert_eq!(back.one_time_count(), 5);
+    for p in &pubs {
+        assert_eq!(back.find_one_time(p.id).unwrap().secret.public(), p.public);
+    }
+    // Version 1 data from before this change still loads.
+    assert_eq!(
+        PrekeyStore::from_bytes(&before).unwrap().one_time_count(),
+        0
+    );
+    // Limits and malformed records.
+    assert!(bob.keys.generate_one_time(MAX_ONE_TIME).is_err());
+    assert!(PrekeyStore::from_bytes(&bytes[..bytes.len() - 1]).is_err());
+    let mut dup = bytes.clone();
+    let n = dup.len();
+    let first = dup[n - 5 * 36..n - 5 * 36 + 4].to_vec();
+    dup[n - 4 * 36..n - 4 * 36 + 4].copy_from_slice(&first);
+    assert!(PrekeyStore::from_bytes(&dup).is_err());
+}
+
+#[test]
+fn pending_handshake_with_one_time_prekey_survives_persistence() {
+    let alice = party("alice");
+    let mut bob = party("bob");
+    let (sa, _pkt, otk) = otk_handshake(&mut bob, &alice);
+    let mut restored = Session::from_bytes(&sa.to_bytes()).unwrap();
+    assert!(restored.awaiting_ack());
+    let again = initial(restored.encrypt(b"resent after restart").unwrap());
+    assert_eq!(again.handshake.one_time_id, Some(otk.id));
+    let (_sb, pt) = Session::respond(&bob.id, &bob.keys, &again, NOW).unwrap();
+    assert_eq!(pt, b"resent after restart");
+}
+
+proptest! {
+    #[test]
+    fn mutated_one_time_initial_never_decrypts(pos in 0usize..9000, bit in 0u8..8) {
+        let alice = party("alice");
+        let mut bob = party("bob");
+        let (_sa, pkt, _otk) = otk_handshake(&mut bob, &alice);
+        let mut bytes = pkt.encode();
+        let i = pos % bytes.len();
+        bytes[i] ^= 1 << bit;
+        if let Ok(Packet::Initial(init)) = Packet::decode(&bytes) {
+            if let Ok((_, pt)) = Session::respond(&bob.id, &bob.keys, &init, NOW) {
+                // Only a change that leaves every authenticated field intact may pass.
+                prop_assert_eq!(pt, b"hello with otk".to_vec());
+            }
+        }
+    }
+}

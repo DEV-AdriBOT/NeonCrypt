@@ -2,6 +2,14 @@
 
 All notable changes. Format: Keep a Changelog; versions follow SemVer. Pre-1.0: no stability promise for file formats.
 
+## [Unreleased]
+
+### Added
+- NS: one-time X25519 prekeys (PQXDH `OPK`/`DH4`) for use with a server. New packet type 5, `Handshake::one_time_id`,
+  `PrekeyStore::{generate_one_time, find_one_time, consume_one_time}`, `Session::initiate_with_one_time`.
+  Existing packets and records are unchanged; session and prekey records move to version 2 only when they hold a
+  one-time prekey. The caller deletes a one-time prekey only after the first message authenticated.
+
 ## [0.1.0] - unreleased
 
 ### Added

@@ -1,9 +1,8 @@
 //! Signed prekeys (X25519) and post-quantum last-resort prekeys (ML-KEM-1024),
 //! packaged in a dual-signed bundle that a peer can import offline.
 //!
-//! One-time prekeys are intentionally **not** implemented (they need a server
-//! that hands each out once); PQXDH permits omitting them. See the spec for the
-//! resulting limitations.
+//! One-time X25519 prekeys (PQXDH's optional `OPK`) are supported for use with a
+//! server that hands each one out once. Offline bundles carry none; see the spec.
 
 use crate::identity::{random_id, Identity, IdentityCard};
 use crate::wire::{Reader, Writer};
@@ -18,6 +17,8 @@ const DOMAIN_BUNDLE: &[u8] = b"NeonSecure-v1 prekey-bundle\0";
 pub const MAX_SKEW_SECS: u64 = 24 * 3600;
 pub const MAX_VALIDITY_SECS: u64 = 366 * 24 * 3600;
 pub const MAX_RETIRED: usize = 8;
+/// One-time prekeys a store keeps at once.
+pub const MAX_ONE_TIME: usize = 256;
 
 #[derive(Zeroize, ZeroizeOnDrop)]
 pub struct PrekeySecret {
@@ -43,12 +44,28 @@ impl PrekeySecret {
     }
 }
 
+/// Secret half of a one-time prekey. Used for at most one session.
+#[derive(Zeroize, ZeroizeOnDrop)]
+pub struct OneTimeSecret {
+    #[zeroize(skip)]
+    pub id: u32,
+    pub secret: x25519::Secret,
+}
+
+/// Public half, published to the server.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OneTimePublic {
+    pub id: u32,
+    pub public: [u8; 32],
+}
+
 /// Current prekeys plus recently retired ones (kept so in-flight initial
 /// messages still decrypt; delete them with `purge_retired` for forward secrecy).
 #[derive(Default)]
 pub struct PrekeyStore {
     pub current: Option<PrekeySecret>,
     pub retired: Vec<PrekeySecret>,
+    pub one_time: Vec<OneTimeSecret>,
 }
 
 impl PrekeyStore {
@@ -68,6 +85,46 @@ impl PrekeyStore {
         n
     }
 
+    /// Create `n` one-time prekeys and return their public halves for upload.
+    pub fn generate_one_time(&mut self, n: usize) -> Result<Vec<OneTimePublic>, Error> {
+        if self.one_time.len() + n > MAX_ONE_TIME {
+            return Err(Error::Unsupported("too many one-time prekeys"));
+        }
+        let mut out = Vec::with_capacity(n);
+        for _ in 0..n {
+            let id = loop {
+                let id = random_id()?;
+                if self.find_one_time(id).is_none() {
+                    break id;
+                }
+            };
+            let secret = x25519::Secret::generate()?;
+            out.push(OneTimePublic {
+                id,
+                public: secret.public(),
+            });
+            self.one_time.push(OneTimeSecret { id, secret });
+        }
+        Ok(out)
+    }
+
+    pub fn find_one_time(&self, id: u32) -> Option<&OneTimeSecret> {
+        self.one_time.iter().find(|k| k.id == id)
+    }
+
+    /// Delete a one-time prekey. Call it only after `Session::respond` returned
+    /// `Ok`, i.e. after the message that used the key authenticated; deleting
+    /// earlier would let anyone burn the keys with forged packets.
+    pub fn consume_one_time(&mut self, id: u32) -> bool {
+        let before = self.one_time.len();
+        self.one_time.retain(|k| k.id != id);
+        self.one_time.len() != before
+    }
+
+    pub fn one_time_count(&self) -> usize {
+        self.one_time.len()
+    }
+
     pub fn find(&self, spk_id: u32, pq_id: u32) -> Option<&PrekeySecret> {
         self.current
             .iter()
@@ -77,7 +134,8 @@ impl PrekeyStore {
 
     pub fn to_bytes(&self) -> Vec<u8> {
         let mut w = Writer::new();
-        w.u8(1);
+        // Version 2 only when there is something version 1 cannot hold.
+        w.u8(if self.one_time.is_empty() { 1 } else { 2 });
         let all: Vec<&PrekeySecret> = self.current.iter().chain(self.retired.iter()).collect();
         w.u8(self.current.is_some() as u8);
         w.u32(all.len() as u32);
@@ -88,12 +146,19 @@ impl PrekeyStore {
                 .raw(&p.spk.to_bytes())
                 .raw(&p.pq.seed());
         }
+        if !self.one_time.is_empty() {
+            w.u32(self.one_time.len() as u32);
+            for k in &self.one_time {
+                w.u32(k.id).raw(&k.secret.to_bytes());
+            }
+        }
         w.finish()
     }
 
     pub fn from_bytes(b: &[u8]) -> Result<Self, Error> {
         let mut r = Reader::new(b);
-        if r.u8()? != 1 {
+        let version = r.u8()?;
+        if version != 1 && version != 2 {
             return Err(Error::Unsupported("prekey store version"));
         }
         let has_current = r.u8()? != 0;
@@ -119,6 +184,22 @@ impl PrekeyStore {
                 store.current = Some(p);
             } else {
                 store.retired.push(p);
+            }
+        }
+        if version == 2 {
+            let n = r.u32()? as usize;
+            if n == 0 || n > MAX_ONE_TIME {
+                return Err(Error::Malformed("one-time prekey count"));
+            }
+            for _ in 0..n {
+                let id = r.u32()?;
+                if store.find_one_time(id).is_some() {
+                    return Err(Error::Malformed("duplicate one-time prekey id"));
+                }
+                store.one_time.push(OneTimeSecret {
+                    id,
+                    secret: x25519::Secret::from_bytes(r.array::<32>()?),
+                });
             }
         }
         r.finish()?;

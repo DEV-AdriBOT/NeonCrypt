@@ -14,6 +14,8 @@ const T_CARD: u8 = 1;
 const T_BUNDLE: u8 = 2;
 const T_INITIAL: u8 = 3;
 const T_MESSAGE: u8 = 4;
+/// Initial message whose handshake names a one-time prekey.
+const T_INITIAL_OTK: u8 = 5;
 
 /// PQXDH handshake parameters sent by the initiator.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -22,23 +24,30 @@ pub struct Handshake {
     pub kem_ct: Vec<u8>,
     pub spk_id: u32,
     pub pq_id: u32,
+    /// X25519 one-time prekey of the responder used for a fourth DH (PQXDH `DH4`).
+    pub one_time_id: Option<u32>,
 }
 
 impl Handshake {
+    /// Without a one-time prekey this is byte-for-byte the original encoding.
     pub fn encode(&self) -> Vec<u8> {
         let mut w = Writer::new();
         w.raw(&self.ephemeral)
             .raw(&self.kem_ct)
             .u32(self.spk_id)
             .u32(self.pq_id);
+        if let Some(id) = self.one_time_id {
+            w.u32(id);
+        }
         w.finish()
     }
-    fn read(r: &mut Reader) -> Result<Self, Error> {
+    fn read(r: &mut Reader, with_one_time: bool) -> Result<Self, Error> {
         Ok(Handshake {
             ephemeral: r.array::<32>()?,
             kem_ct: r.take(kem::CT_LEN)?.to_vec(),
             spk_id: r.u32()?,
             pq_id: r.u32()?,
+            one_time_id: if with_one_time { Some(r.u32()?) } else { None },
         })
     }
 }
@@ -98,9 +107,13 @@ impl Packet {
                 w.u8(T_BUNDLE).raw(&b.encode());
             }
             Packet::Initial(i) => {
-                w.u8(T_INITIAL)
-                    .bytes(&i.sender.encode())
-                    .raw(&i.handshake.encode());
+                w.u8(if i.handshake.one_time_id.is_some() {
+                    T_INITIAL_OTK
+                } else {
+                    T_INITIAL
+                })
+                .bytes(&i.sender.encode())
+                .raw(&i.handshake.encode());
                 i.message.write(&mut w);
             }
             Packet::Message(m) => {
@@ -124,9 +137,9 @@ impl Packet {
         let p = match t {
             T_CARD => Packet::Card(IdentityCard::decode(&b[rest_start..])?),
             T_BUNDLE => Packet::Bundle(PrekeyBundle::decode(&b[rest_start..])?),
-            T_INITIAL => {
+            T_INITIAL | T_INITIAL_OTK => {
                 let sender = IdentityCard::decode(r.bytes(16 * 1024)?)?;
-                let handshake = Handshake::read(&mut r)?;
+                let handshake = Handshake::read(&mut r, t == T_INITIAL_OTK)?;
                 let message = RatchetMessage::read(&mut r)?;
                 r.finish()?;
                 Packet::Initial(InitialMessage {
